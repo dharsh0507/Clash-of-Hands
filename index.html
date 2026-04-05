@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rock Paper Scissors</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+    }
+
+    /* ── MODE SELECT ── */
+    #modeScreen {
+      text-align: center;
+      padding: 2rem;
+    }
+
+    #modeScreen h1 {
+      font-size: 2.4rem;
+      letter-spacing: 3px;
+      margin-bottom: 0.4rem;
+      background: linear-gradient(90deg, #4ecca3, #e94560);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: brightness(1.5);
+    }
+
+    #modeScreen p { color: #aaa; margin-bottom: 2.5rem; }
+
+    .mode-cards {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .mode-card {
+      background: rgba(255,255,255,0.06);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 2rem 2.5rem;
+      cursor: pointer;
+      transition: all 0.25s;
+      width: 180px;
+    }
+
+    .mode-card:hover {
+      border-color: #4ecca3;
+      background: rgba(78,204,163,0.1);
+      transform: translateY(-6px);
+      box-shadow: 0 12px 30px rgba(78,204,163,0.2);
+    }
+
+    .mode-card .icon { font-size: 3rem; margin-bottom: 0.8rem; }
+    .mode-card .title { font-size: 1rem; font-weight: bold; letter-spacing: 1px; }
+    .mode-card .desc  { font-size: 0.75rem; color: #aaa; margin-top: 0.3rem; }
+
+    /* ── GAME SCREEN ── */
+    #gameScreen { display: none; text-align: center; padding: 1.5rem; max-width: 640px; width: 100%; }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+    }
+
+    .back-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #aaa;
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { border-color: #e94560; color: #e94560; }
+
+    #gameTitle {
+      font-size: 1.1rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #ccc;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #aaa;
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.2s;
+    }
+    .reset-btn:hover { border-color: #4ecca3; color: #4ecca3; }
+
+    /* scoreboard */
+    .scoreboard {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .score-box {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 0.6rem 1.2rem;
+      min-width: 80px;
+    }
+    .score-box .label { font-size: 0.7rem; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+    .score-box .value { font-size: 1.8rem; font-weight: bold; }
+    .score-box.p1 .value { color: #4ecca3; }
+    .score-box.tie .value { color: #f7c59f; }
+    .score-box.p2 .value { color: #e94560; }
+
+    /* arena */
+    .arena {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1.5rem;
+      margin-bottom: 1.2rem;
+      min-height: 110px;
+    }
+
+    .player-side { text-align: center; }
+    .player-side .name { font-size: 0.75rem; color: #aaa; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 1px; }
+
+    .choice-display {
+      font-size: 3.5rem;
+      width: 85px;
+      height: 85px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.05);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 50%;
+      transition: all 0.3s;
+    }
+
+    .choice-display.winner { border-color: #4ecca3; box-shadow: 0 0 22px rgba(78,204,163,0.45); transform: scale(1.12); }
+    .choice-display.loser  { border-color: #e94560; opacity: 0.55; }
+
+    .vs { font-size: 1.1rem; font-weight: bold; color: #444; }
+
+    .result-text {
+      font-size: 1.4rem;
+      font-weight: bold;
+      min-height: 2rem;
+      margin-bottom: 1.2rem;
+    }
+    .result-text.win  { color: #4ecca3; }
+    .result-text.lose { color: #e94560; }
+    .result-text.tie  { color: #f7c59f; }
+
+    /* choice panels */
+    .panels {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .panel {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 1rem;
+      min-width: 160px;
+    }
+
+    .panel .panel-label {
+      font-size: 0.75rem;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.8rem;
+    }
+
+    .panel.p1-panel .panel-label { color: #4ecca3; }
+    .panel.p2-panel .panel-label { color: #e94560; }
+
+    .choices {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+    }
+
+    .choice-btn {
+      font-size: 2rem;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .choice-btn:hover {
+      transform: translateY(-5px) scale(1.1);
+      background: rgba(255,255,255,0.14);
+    }
+
+    .p1-panel .choice-btn:hover { border-color: #4ecca3; box-shadow: 0 6px 18px rgba(78,204,163,0.3); }
+    .p2-panel .choice-btn:hover { border-color: #e94560; box-shadow: 0 6px 18px rgba(233,69,96,0.3); }
+
+    .choice-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .choice-btn .tip {
+      display: none;
+      position: absolute;
+      bottom: -1.6rem;
+      font-size: 0.65rem;
+      color: #aaa;
+      white-space: nowrap;
+    }
+    .choice-btn:hover .tip { display: block; }
+
+    /* waiting tag for PvP */
+    .waiting-tag {
+      font-size: 0.75rem;
+      color: #f7c59f;
+      margin-top: 0.5rem;
+      min-height: 1rem;
+    }
+
+    /* round counter */
+    .round-bar {
+      font-size: 0.85rem;
+      color: #aaa;
+      margin-bottom: 1rem;
+      letter-spacing: 1px;
+    }
+    .round-bar span { color: #fff; font-weight: bold; }
+
+    /* game over overlay */
+    #gameOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    #gameOverlay.show { display: flex; }
+
+    .over-card {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 2px solid rgba(255,255,255,0.12);
+      border-radius: 22px;
+      padding: 2.5rem 3rem;
+      text-align: center;
+      animation: popIn 0.35s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.7); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .over-card .trophy { font-size: 4rem; margin-bottom: 0.5rem; }
+    .over-card h2 { font-size: 1.6rem; margin-bottom: 0.3rem; }
+    .over-card h2.p1-win { color: #4ecca3; }
+    .over-card h2.p2-win { color: #e94560; }
+    .over-card h2.tie-win { color: #f7c59f; }
+    .over-card .final-scores { color: #aaa; font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    .over-btns { display: flex; gap: 1rem; justify-content: center; }
+    .over-btn {
+      padding: 0.6rem 1.4rem;
+      border-radius: 20px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+    .over-btn.play-again { background: #4ecca3; color: #1a1a2e; }
+    .over-btn.play-again:hover { background: #3ab890; }
+    .over-btn.go-menu { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #aaa; }
+    .over-btn.go-menu:hover { border-color: #e94560; color: #e94560; }
+  </style>
+</head>
+<body>
+
+<!-- MODE SELECT -->
+<div id="modeScreen">
+  <h1>✊ ROCK PAPER SCISSORS</h1>
+  <p>Select a game mode to start</p>
+  <div class="mode-cards">
+    <div class="mode-card" onclick="startGame('cpu')">
+      <div class="icon">🤖</div>
+      <div class="title">VS CPU</div>
+      <div class="desc">Player vs Computer</div>
+    </div>
+    <div class="mode-card" onclick="startGame('pvp')">
+      <div class="icon">👥</div>
+      <div class="title">VS PLAYER</div>
+      <div class="desc">Two players, one device</div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER OVERLAY -->
+<div id="gameOverlay">
+  <div class="over-card">
+    <div class="trophy" id="overTrophy">🏆</div>
+    <h2 id="overTitle"></h2>
+    <div class="final-scores" id="overScores"></div>
+    <div class="over-btns">
+      <button class="over-btn play-again" onclick="playAgain()">Play Again</button>
+      <button class="over-btn go-menu" onclick="goMenu()">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goBack()">← Back</button>
+    <div id="gameTitle">VS CPU</div>
+    <button class="reset-btn" onclick="resetScore()">Reset</button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-box p1">
+      <div class="label" id="labelP1">You</div>
+      <div class="value" id="scoreP1">0</div>
+    </div>
+    <div class="score-box tie">
+      <div class="label">Tie</div>
+      <div class="value" id="scoreTie">0</div>
+    </div>
+    <div class="score-box p2">
+      <div class="label" id="labelP2">CPU</div>
+      <div class="value" id="scoreP2">0</div>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="player-side">
+      <div class="name" id="arenaP1">You</div>
+      <div class="choice-display" id="dispP1">🤔</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="player-side">
+      <div class="name" id="arenaP2">CPU</div>
+      <div class="choice-display" id="dispP2">🤔</div>
+    </div>
+  </div>
+
+  <div class="round-bar">Round <span id="roundNum">1</span> / 10</div>
+  <div class="result-text" id="resultText">Make your move!</div>
+
+  <div class="panels">
+    <!-- Player 1 panel (always shown) -->
+    <div class="panel p1-panel">
+      <div class="panel-label" id="panelLabelP1">Your Choice</div>
+      <div class="choices">
+        <button class="choice-btn" onclick="pick(1,'rock')">🪨<span class="tip">Rock</span></button>
+        <button class="choice-btn" onclick="pick(1,'paper')">📄<span class="tip">Paper</span></button>
+        <button class="choice-btn" onclick="pick(1,'scissors')">✂️<span class="tip">Scissors</span></button>
+      </div>
+      <div class="waiting-tag" id="waitP1"></div>
+    </div>
+
+    <!-- Player 2 panel (PvP only) -->
+    <div class="panel p2-panel" id="p2Panel" style="display:none">
+      <div class="panel-label">Player 2 Choice</div>
+      <div class="choices">
+        <button class="choice-btn" onclick="pick(2,'rock')">🪨<span class="tip">Rock</span></button>
+        <button class="choice-btn" onclick="pick(2,'paper')">📄<span class="tip">Paper</span></button>
+        <button class="choice-btn" onclick="pick(2,'scissors')">✂️<span class="tip">Scissors</span></button>
+      </div>
+      <div class="waiting-tag" id="waitP2"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const emojis = { rock: '🪨', paper: '📄', scissors: '✂️' };
+  const beats  = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+  let mode = 'cpu';
+  let scores = { p1: 0, tie: 0, p2: 0 };
+  let picks = { p1: null, p2: null };
+  let round = 1;
+  const MAX_ROUNDS = 10;
+
+  function startGame(m) {
+    mode = m;
+    scores = { p1: 0, tie: 0, p2: 0 };
+    picks = { p1: null, p2: null };
+
+    document.getElementById('modeScreen').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'block';
+
+    if (mode === 'cpu') {
+      document.getElementById('gameTitle').textContent  = 'PLAYER VS CPU';
+      document.getElementById('labelP1').textContent    = 'You';
+      document.getElementById('labelP2').textContent    = 'CPU';
+      document.getElementById('arenaP1').textContent    = 'You';
+      document.getElementById('arenaP2').textContent    = 'CPU';
+      document.getElementById('panelLabelP1').textContent = 'Your Choice';
+      document.getElementById('p2Panel').style.display  = 'none';
+    } else {
+      document.getElementById('gameTitle').textContent  = 'PLAYER 1 VS PLAYER 2';
+      document.getElementById('labelP1').textContent    = 'P1';
+      document.getElementById('labelP2').textContent    = 'P2';
+      document.getElementById('arenaP1').textContent    = 'Player 1';
+      document.getElementById('arenaP2').textContent    = 'Player 2';
+      document.getElementById('panelLabelP1').textContent = 'Player 1 Choice';
+      document.getElementById('p2Panel').style.display  = 'block';
+    }
+
+    round = 1;
+    resetRound();
+    updateScoreboard();
+  }
+
+  function pick(player, choice) {
+    if (mode === 'cpu') {
+      const cpu = ['rock','paper','scissors'][Math.floor(Math.random()*3)];
+      resolve(choice, cpu);
+    } else {
+      // PvP: collect both picks
+      if (player === 1 && !picks.p1) {
+        picks.p1 = choice;
+        // hide p1 buttons after pick
+        setP1Buttons(true);
+        document.getElementById('waitP1').textContent = '✅ Picked!';
+      } else if (player === 2 && !picks.p2) {
+        picks.p2 = choice;
+        setP2Buttons(true);
+        document.getElementById('waitP2').textContent = '✅ Picked!';
+      }
+      if (picks.p1 && picks.p2) resolve(picks.p1, picks.p2);
+    }
+  }
+
+  function resolve(c1, c2) {
+    const d1 = document.getElementById('dispP1');
+    const d2 = document.getElementById('dispP2');
+    const rt = document.getElementById('resultText');
+
+    d1.textContent = emojis[c1];
+    d2.textContent = emojis[c2];
+    d1.className = 'choice-display';
+    d2.className = 'choice-display';
+    rt.className = 'result-text';
+
+    let msg, cls;
+    const p1Name = mode === 'cpu' ? 'You Win' : 'Player 1 Wins';
+    const p2Name = mode === 'cpu' ? 'CPU Wins' : 'Player 2 Wins';
+
+    if (c1 === c2) {
+      msg = "It's a Tie! 🤝"; cls = 'tie'; scores.tie++;
+    } else if (beats[c1] === c2) {
+      msg = p1Name + '! 🎉'; cls = 'win'; scores.p1++;
+      d1.classList.add('winner'); d2.classList.add('loser');
+    } else {
+      msg = p2Name + '! 💀'; cls = 'lose'; scores.p2++;
+      d2.classList.add('winner'); d1.classList.add('loser');
+    }
+
+    rt.textContent = msg;
+    rt.classList.add(cls);
+    updateScoreboard();
+
+    if (round >= MAX_ROUNDS) {
+      setTimeout(() => showGameOver(), 1200);
+    } else {
+      round++;
+      document.getElementById('roundNum').textContent = round;
+      setTimeout(() => resetRound(), 1200);
+    }
+  }
+
+  function resetRound() {
+    picks = { p1: null, p2: null };
+    setP1Buttons(false);
+    setP2Buttons(false);
+    document.getElementById('waitP1').textContent = '';
+    document.getElementById('waitP2').textContent = '';
+    document.getElementById('dispP1').textContent = '🤔';
+    document.getElementById('dispP2').textContent = '🤔';
+    document.getElementById('dispP1').className = 'choice-display';
+    document.getElementById('dispP2').className = 'choice-display';
+    document.getElementById('resultText').textContent = 'Make your move!';
+    document.getElementById('resultText').className = 'result-text';
+  }
+
+  function setP1Buttons(disabled) {
+    document.querySelectorAll('.p1-panel .choice-btn').forEach(b => b.disabled = disabled);
+  }
+  function setP2Buttons(disabled) {
+    document.querySelectorAll('.p2-panel .choice-btn').forEach(b => b.disabled = disabled);
+  }
+
+  function updateScoreboard() {
+    document.getElementById('scoreP1').textContent  = scores.p1;
+    document.getElementById('scoreTie').textContent = scores.tie;
+    document.getElementById('scoreP2').textContent  = scores.p2;
+  }
+
+  function showGameOver() {
+    const p1Name = mode === 'cpu' ? 'You' : 'Player 1';
+    const p2Name = mode === 'cpu' ? 'CPU' : 'Player 2';
+    let title, cls, trophy;
+
+    if (scores.p1 > scores.p2) {
+      title = p1Name + ' Wins the Match! 🎉'; cls = 'p1-win'; trophy = '🏆';
+    } else if (scores.p2 > scores.p1) {
+      title = p2Name + ' Wins the Match! 🎉'; cls = 'p2-win'; trophy = '🥇';
+    } else {
+      title = "It's a Draw! 🤝"; cls = 'tie-win'; trophy = '🎭';
+    }
+
+    document.getElementById('overTrophy').textContent = trophy;
+    const h2 = document.getElementById('overTitle');
+    h2.textContent = title;
+    h2.className = cls;
+    document.getElementById('overScores').textContent =
+      `${p1Name}: ${scores.p1}  |  Ties: ${scores.tie}  |  ${p2Name}: ${scores.p2}`;
+    document.getElementById('gameOverlay').classList.add('show');
+  }
+
+  function playAgain() {
+    document.getElementById('gameOverlay').classList.remove('show');
+    scores = { p1: 0, tie: 0, p2: 0 };
+    round = 1;
+    document.getElementById('roundNum').textContent = 1;
+    updateScoreboard();
+    resetRound();
+  }
+
+  function goMenu() {
+    document.getElementById('gameOverlay').classList.remove('show');
+    goBack();
+  }
+
+  function resetScore() {
+    scores = { p1: 0, tie: 0, p2: 0 };
+    round = 1;
+    document.getElementById('roundNum').textContent = 1;
+    updateScoreboard();
+    resetRound();
+  }
+
+  function goBack() {
+    document.getElementById('gameScreen').style.display = 'none';
+    document.getElementById('modeScreen').style.display = 'block';
+  }
+</script>
+</body>
+</html>
